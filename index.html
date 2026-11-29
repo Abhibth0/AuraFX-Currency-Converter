@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AuraFX — Premium Currency Exchange & Market Intelligence</title>
+  <meta name="description" content="High-end institutional currency converter powered by the European Central Bank (Frankfurter API). Live rates, time-travel history from 1999, voice search, and interactive world map.">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+  <!-- Open Graph / Facebook / WhatsApp -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AuraFX — Premium Currency Exchange & Market Intelligence">
+  <meta property="og:description" content="High-end institutional currency converter powered by the European Central Bank. Live rates, time-travel from 1999, voice input, and real-time world map.">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AuraFX — Premium Currency Exchange">
+  <meta name="twitter:description" content="Institutional ECB reference exchange rates, 30-day timing advisor, and offline lockscreen cheat sheets.">
+
+  <!-- Web App Manifest (PWA Ready) -->
+  <link rel="manifest" href="manifest.json">
+  
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💎</text></svg>">
+
+  <!-- Google Fonts: Plus Jakarta Sans & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js for Historical Trends & Comparative Overlay -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Ambient Light Background Blobs -->
+  <div class="ambient-glow glow-1"></div>
+  <div class="ambient-glow glow-2"></div>
+  <div class="ambient-glow glow-3"></div>
+
+  <!-- Real-time Rate Ticker Bar -->
+  <div class="rate-ticker-wrapper">
+    <div class="ticker-badge">
+      <span class="live-dot"></span>
+      <span class="ticker-title">ECB LIVE</span>
+    </div>
+    <div class="ticker-track-container">
+      <div class="ticker-track" id="tickerTrack">
+        <span class="ticker-item">Loading live market rates...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation Bar -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="brand" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+        <div class="brand-icon">
+          <i data-lucide="sparkles"></i>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Aura<span>FX</span></span>
+          <span class="brand-badge">PRO</span>
+        </div>
+      </div>
+
+      <div class="nav-center">
+        <div class="ecb-status-pill">
+          <span class="status-pulse"></span>
+          <span>European Central Bank Feed</span>
+          <span class="status-divider">•</span>
+          <span class="sync-time" id="lastSyncTime">Syncing...</span>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <!-- Sound Effect Toggle -->
+        <button id="soundToggleBtn" class="icon-btn" title="Toggle UI sound effects" aria-label="Toggle sound">
+          <i data-lucide="volume-2" id="soundIcon"></i>
+        </button>
+
+        <!-- Refresh Rates Button -->
+        <button id="refreshRatesBtn" class="refresh-btn" title="Refresh exchange rates">
+          <i data-lucide="rotate-cw" id="refreshIcon"></i>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="main-layout">
+    
+    <!-- Hero Header -->
+    <section class="hero-section">
+      <div class="hero-pill">
+        <i data-lucide="shield-check"></i>
+        <span>Institutional ECB Mid-Market Data (Zero Markup)</span>
+      </div>
+      <h1 class="hero-heading">
+        Global Currency Intelligence, <br>
+        <span class="gradient-text">Engineered for Precision.</span>
+      </h1>
+      <p class="hero-subtitle">
+        Direct rates from the European Central Bank via Frankfurter API with historical data back to 1999, smart timing insights, and multi-currency analytics.
+      </p>
+
+      <!-- FEATURE: Natural Language & Voice Search Omnibar -->
+      <div class="omnibar-container">
+        <div class="omnibar-inner">
+          <div class="omnibar-icon-left">
+            <i data-lucide="sparkles"></i>
+          </div>
+          <input 
+            type="text" 
+            id="voiceSearchInput" 
+            class="omnibar-input" 
+            placeholder="Type or speak: '500 USD to INR' or '120 EUR in GBP'..."
+            autocomplete="off"
+          >
+          <div class="omnibar-actions">
+            <button id="voiceMicBtn" class="mic-btn" title="Speak to convert (Voice search)" aria-label="Voice input">
+              <i data-lucide="mic" id="micIcon"></i>
+              <span class="mic-pulse-ring"></span>
+            </button>
+            <button id="voiceSubmitBtn" class="omnibar-submit-btn" title="Execute conversion">
+              <span>Convert</span>
+              <i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Voice / Text Suggestions -->
+        <div class="omnibar-suggestions">
+          <span class="sugg-label">Try:</span>
+          <button class="sugg-chip" data-query="500 USD to INR">"500 USD to INR"</button>
+          <button class="sugg-chip" data-query="1000 EUR to GBP">"1000 EUR to GBP"</button>
+          <button class="sugg-chip" data-query="250 CAD to AUD">"250 CAD to AUD"</button>
+          <button class="sugg-chip" data-query="50000 JPY to USD">"50000 JPY to USD"</button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Master Converter Card -->
+    <section class="converter-card-wrapper" id="masterConverterSection">
+      <div class="converter-card">
+        
+        <!-- Tab Navigation inside Card (All Features Integrated) -->
+        <div class="card-tabs">
+          <button class="card-tab active" data-tab="converter">
+            <i data-lucide="arrow-right-left"></i>
+            <span>Instant Converter</span>
+          </button>
+          <button class="card-tab" data-tab="timetravel">
+            <i data-lucide="history"></i>
+            <span>Time Travel (1999–Now)</span>
+          </button>
+          <button class="card-tab" data-tab="overlay">
+            <i data-lucide="layers"></i>
+            <span>Comparative Overlay</span>
+          </button>
+          <button class="card-tab" data-tab="advisor">
+            <i data-lucide="gauge"></i>
+            <span>Timing Advisor</span>
+          </button>
+          <button class="card-tab" data-tab="freelancer">
+            <i data-lucide="briefcase"></i>
+            <span>Freelancer In-Hand</span>
+          </button>
+          <button class="card-tab" data-tab="cheatsheet">
+            <i data-lucide="smartphone"></i>
+            <span>Lockscreen Sheet</span>
+          </button>
+          <button class="card-tab" data-tab="matrix">
+            <i data-lucide="layout-grid"></i>
+            <span>Multi-Grid</span>
+          </button>
+        </div>
+
+        <!-- ================================================================ -->
+        <!-- TAB 1: Instant Converter (With Server-Side Direct Calculation)   -->
+        <!-- ================================================================ -->
+        <div class="tab-pane active" id="tab-converter">
+          
+          <div class="converter-form">
+            
+            <!-- Amount Input -->
+            <div class="form-group amount-group">
+              <label for="amountInput" class="input-label">
+                <span>Enter Amount</span>
+                <span class="currency-indicator" id="inputCurrencyIndicator">USD ($)</span>
+              </label>
+              <div class="amount-field-container">
+                <span class="currency-symbol-tag" id="sourceSymbolTag">$</span>
+                <input 
+                  type="number" 
+                  id="amountInput" 
+                  class="amount-input" 
+                  value="1000" 
+                  min="0.01" 
+                  step="any"
+                  placeholder="0.00"
+                  autocomplete="off"
+                >
+                <button class="clear-input-btn" id="clearAmountBtn" title="Clear input">
+                  <i data-lucide="x"></i>
+                </button>
+              </div>
+
+              <!-- Quick Presets -->
+              <div class="quick-presets">
+                <span class="presets-label">Quick:</span>
+                <button class="preset-chip" data-amount="100">+100</button>
+                <button class="preset-chip" data-amount="500">+500</button>
+                <button class="preset-chip" data-amount="1000">+1K</button>
+                <button class="preset-chip" data-amount="5000">+5K</button>
+                <button class="preset-chip" data-amount="10000">+10K</button>
+              </div>
+            </div>
+
+            <!-- Currency Selectors with Interactive Swap -->
+            <div class="currency-selectors-row">
+              
+              <!-- Source Currency Picker -->
+              <div class="currency-picker-wrapper">
+                <label class="input-label">Convert From</label>
+                <button type="button" class="currency-select-trigger" id="fromCurrencyBtn" data-target="from">
+                  <div class="selected-currency-info">
+                    <img id="fromFlag" class="country-flag" src="https://flagcdn.com/w40/us.png" alt="United States" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 26%22><rect fill=%22%23e2e8f0%22 width=%2240%22 height=%2226%22/><text x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 font-size=%2210%22 fill=%22%2364748b%22>FX</text></svg>'">
+                    <div class="currency-texts">
+                      <span class="currency-code" id="fromCode">USD</span>
+                      <span class="currency-fullname" id="fromName">United States Dollar</span>
+                    </div>
+                  </div>
+                  <i data-lucide="chevron-down" class="dropdown-chevron"></i>
+                </button>
+              </div>
+
+              <!-- Interactive Swap Button -->
+              <div class="swap-action-wrapper">
+                <button id="swapCurrenciesBtn" class="swap-btn" title="Swap currencies (Shortcut: S)" aria-label="Swap currencies">
+                  <i data-lucide="arrow-left-right" class="swap-icon"></i>
+                </button>
+              </div>
+
+              <!-- Target Currency Picker -->
+              <div class="currency-picker-wrapper">
+                <label class="input-label">Convert To</label>
+                <button type="button" class="currency-select-trigger" id="toCurrencyBtn" data-target="to">
+                  <div class="selected-currency-info">
+                    <img id="toFlag" class="country-flag" src="https://flagcdn.com/w40/in.png" alt="India" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 26%22><rect fill=%22%23e2e8f0%22 width=%2240%22 height=%2226%22/><text x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 font-size=%2210%22 fill=%22%2364748b%22>FX</text></svg>'">
+                    <div class="currency-texts">
+                      <span class="currency-code" id="toCode">INR</span>
+                      <span class="currency-fullname" id="toName">Indian Rupee</span>
+                    </div>
+                  </div>
+                  <i data-lucide="chevron-down" class="dropdown-chevron"></i>
+                </button>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Conversion Result Panel -->
+          <div class="result-display-panel" id="resultDisplayPanel">
+            <div class="result-header">
+              <span class="source-calculation" id="sourceCalculation">1,000 USD =</span>
+              <div class="rate-badge">
+                <span class="live-dot-mini"></span>
+                <span>Server-Verified Mid-Market</span>
+              </div>
+            </div>
+
+            <div class="result-main-value">
+              <span class="target-symbol" id="targetSymbol">₹</span>
+              <span class="converted-number" id="convertedNumber">0.00</span>
+              <span class="target-currency-code" id="targetCodeDisplay">INR</span>
+            </div>
+
+            <!-- Exchange Rate Breakdown Details -->
+            <div class="rate-metrics-strip">
+              <div class="metric-item">
+                <span class="metric-label">Unit Rate:</span>
+                <span class="metric-value" id="directRateText">1 USD = 0.0000 INR</span>
+              </div>
+              <div class="metric-divider">|</div>
+              <div class="metric-item">
+                <span class="metric-label">Inverse:</span>
+                <span class="metric-value" id="inverseRateText">1 INR = 0.0000 USD</span>
+              </div>
+              <div class="metric-divider">|</div>
+              <div class="metric-item">
+                <span class="metric-label">ECB Date:</span>
+                <span class="metric-value" id="rateDateText">—</span>
+              </div>
+            </div>
+
+            <!-- Bottom Actions Strip -->
+            <div class="result-actions-strip">
+              <button class="action-pill-btn" id="copyResultBtn">
+                <i data-lucide="copy"></i>
+                <span>Copy Calculation</span>
+              </button>
+              <button class="action-pill-btn" id="invertPairBtn">
+                <i data-lucide="repeat"></i>
+                <span>Invert Pair</span>
+              </button>
+              <button class="action-pill-btn" id="openAlertModalBtn">
+                <i data-lucide="bell"></i>
+                <span>Rate Alert</span>
+              </button>
+              <button class="action-pill-btn" id="shareResultBtn">
+                <i data-lucide="share-2"></i>
+                <span>Share</span>
+              </button>
+            </div>
+
+          </div>
+
+          <!-- Quick Conversion Table Summary -->
+          <div class="quick-table-section">
+            <div class="section-subheading">
+              <i data-lucide="table"></i>
+              <span>Quick Conversion Matrix (<span id="quickTablePair">USD to INR</span>)</span>
+            </div>
+            <div class="quick-table-grid" id="quickTableGrid"></div>
+          </div>
+
+        </div>
+
+        <!-- ================================================================ -->
+        <!-- TAB 2: Time Travel Rate Inspector (1999 to Present)              -->
+        <!-- ================================================================ -->
+        <div class="tab-pane" id="tab-timetravel">
+          <div class="pane-header">
+            <div>
+              <h2 class="pane-title">Time Travel Rate Inspector</h2>
+              <p class="pane-subtitle">Inspect historical European Central Bank rates on any day since 4 January 1999.</p>
+            </div>
+          </div>
+
+          <div class="time-travel-control-card">
+            <div class="tt-inputs-row">
+              <div class="form-group flex-1">
+                <label class="input-label" for="timeTravelDate">Choose Past Date (1999 – Today)</label>
+                <div class="date-input-wrap">
+                  <i data-lucide="calendar"></i>
+                  <input type="date" id="timeTravelDate" class="tt-date-input" min="1999-01-04">
+                </div>
+              </div>
+
+              <div class="tt-presets-group">
+                <span class="presets-label">Historical Milestones:</span>
+                <div class="tt-preset-chips">
+                  <button class="preset-chip tt-chip" data-date="2000-01-05">Y2K (2000)</button>
+                  <button class="preset-chip tt-chip" data-date="2008-09-15">Lehman Bros (2008)</button>
+                  <button class="preset-chip tt-chip" data-date="2020-03-23">COVID Dip (2020)</button>
+                  <button class="preset-chip tt-chip" data-years-ago="10">10 Yrs Ago</button>
+                  <button class="preset-chip tt-chip" data-years-ago="5">5 Yrs Ago</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Time Travel Comparison Result Card -->
+            <div class="tt-result-card" id="ttResultCard">
+              <div class="tt-loader" id="ttLoader">
+                <div class="spinner"></div>
+                <span>Fetching Historical Record from ECB...</span>
+              </div>
+              <div class="tt-content" id="ttContent">
+                <div class="tt-comparison-grid">
+                  <div class="tt-col past">
+                    <span class="tt-badge past-badge">THEN (<span id="ttDateLabel">Date</span>)</span>
+                    <div class="tt-val" id="ttPastRate">1 USD = 0.00 INR</div>
+                    <p class="tt-desc" id="ttPastAmountText">1,000 USD yielded ₹0.00</p>
+                  </div>
+
+                  <div class="tt-col-divider">
+                    <div class="tt-vs-badge">VS</div>
+                    <div class="tt-delta-pill" id="ttDeltaPill">+0.0%</div>
+                  </div>
+
+                  <div class="tt-col current">
+                    <span class="tt-badge today-badge">TODAY (LATEST)</span>
+                    <div class="tt-val" id="ttTodayRate">1 USD = 0.00 INR</div>
+                    <p class="tt-desc" id="ttTodayAmountText">1,000 USD yields ₹0.00</p>
+                  </div>
+                </div>
+
+                <div class="tt-insight-box" id="ttInsightBox">
+                  <i data-lucide="info"></i>
+                  <span id="ttInsightText">Select a historical date above to inspect rates and long-term currency appreciation.</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ================================================================ -->
+        <!-- TAB 3: Multi-Currency Comparative Overlay Chart                  -->
+        <!-- ================================================================ -->
+        <div class="tab-pane" id="tab-overlay">
+          <div class="trends-header">
+            <div>
+              <h2 class="pane-title">Multi-Currency Comparative Overlay</h2>
+              <p class="pane-subtitle">Compare performance of multiple currencies against base <strong id="overlayBaseLabel">USD</strong> normalized by percentage change.</p>
+            </div>
+
+            <div class="timeframe-buttons">
+              <button class="timeframe-btn active overlay-tf-btn" data-days="7">7D</button>
+              <button class="timeframe-btn overlay-tf-btn" data-days="30">30D</button>
+              <button class="timeframe-btn overlay-tf-btn" data-days="90">90D</button>
+              <button class="timeframe-btn overlay-tf-btn" data-days="365">1Y</button>
+            </div>
+          </div>
+
+          <!-- Multi-Currency Selector Chips -->
+          <div class="overlay-currencies-picker">
+            <span class="presets-label">Toggle Comparison Currencies (Up to 4):</span>
+            <div class="overlay-chips-row" id="overlayChipsRow">
+              <!-- Dynamically populated with active colors -->
+            </div>
+          </div>
+
+          <!-- Overlay Chart Canvas Wrapper -->
+          <div class="chart-canvas-wrapper" style="height: 380px;">
+            <canvas id="overlayChartCanvas"></canvas>
+            <div class="chart-loading-overlay" id="overlayChartLoader">
+              <div class="spinner"></div>
+              <span>Fetching Multi-Currency Series from Frankfurter...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================================================================ -->
+        <!-- TAB 4: Buy / Sell Timing Advisor (Forex Signal Meter)            -->
+        <!-- ================================================================ -->
+        <div class="tab-pane" id="tab-advisor">
+          <div class="pane-header">
+            <div>
+              <h2 class="pane-title">Forex Buy / Sell Timing Advisor</h2>
+              <p class="pane-subtitle">Analyzes 30-day moving averages and price distribution to advise optimal transfer timing.</p>
+            </div>
+            <div class="rate-badge">
+              <span class="live-dot-mini"></span>
+              <span>ECB 30-Day Algorithm</span>
+            </div>
+          </div>
+
+          <div class="advisor-container">
+            <!-- Left: Speedometer / Range Gauge Card -->
+            <div class="advisor-meter-card">
+              <div class="meter-title">Rate Position (30-Day Range)</div>
+              
+              <div class="range-meter-visual">
+                <div class="meter-track">
+                  <div class="meter-fill" id="meterFill"></div>
+                  <div class="meter-pointer" id="meterPointer"></div>
+                </div>
+                <div class="meter-labels">
+                  <span>30D Low: <strong id="advisor30Low">0.00</strong></span>
+                  <span>Average: <strong id="advisor30Avg">0.00</strong></span>
+                  <span>30D High: <strong id="advisor30High">0.00</strong></span>
+                </div>
+              </div>
+
+              <div class="signal-badge-wrapper">
+                <div class="signal-badge" id="advisorSignalBadge">
+                  <span class="signal-dot"></span>
+                  <span id="advisorSignalText">Analyzing Market Position...</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Actionable Strategy Cards for Senders and Buyers -->
+            <div class="advisor-guidance-cards">
+              <div class="guidance-card sender" id="guidanceSenderCard">
+                <div class="guidance-icon"><i data-lucide="send"></i></div>
+                <div class="guidance-details">
+                  <h4>For Senders / Exporters (<span id="advisorFromCode1">USD</span> → <span id="advisorToCode1">INR</span>)</h4>
+                  <p id="advisorSenderAdvice">Evaluating rate trend...</p>
+                </div>
+              </div>
+
+              <div class="guidance-card buyer" id="guidanceBuyerCard">
+                <div class="guidance-icon"><i data-lucide="plane"></i></div>
+                <div class="guidance-details">
+                  <h4>For Travelers / Importers (Acquiring <span id="advisorFromCode2">USD</span>)</h4>
+                  <p id="advisorBuyerAdvice">Evaluating rate trend...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================================================================ -->
+        <!-- TAB 5: Freelancer & Remote Worker In-Hand Calculator             -->
+        <!-- ================================================================ -->
+        <div class="tab-pane" id="tab-freelancer">
+          <div class="pane-header">
+            <div>
+              <h2 class="pane-title">Freelancer & Remote Worker "In-Hand" Payout</h2>
+              <p class="pane-subtitle">See how much real money you take home after platform cuts and bank exchange markups.</p>
+            </div>
+          </div>
+
+          <div class="freelancer-calc-grid">
+            
+            <!-- Mid Market (AuraFX Benchmark) -->
+            <div class="fl-payout-card winner">
+              <div class="fl-badge best">MAXIMUM IN-HAND (0% MARKUP)</div>
+              <div class="fl-name">AuraFX Mid-Market (Direct)</div>
+              <div class="fl-payout" id="flMidMarketPayout">₹0.00</div>
+              <div class="fl-fee-summary">
+                <span>Total Deductions: <strong>₹0.00</strong></span>
+              </div>
+              <div class="fl-status-pill green">100% of your earnings kept</div>
+            </div>
+
+            <!-- Stripe / Wise Direct -->
+            <div class="fl-payout-card">
+              <div class="fl-badge">STRIPE / WISE (~1.8% CUT)</div>
+              <div class="fl-name">Wise / Stripe Direct Transfer</div>
+              <div class="fl-payout" id="flWisePayout">₹0.00</div>
+              <div class="fl-fee-summary">
+                <span>Estimated Cut: <strong id="flWiseCut">₹0.00</strong></span>
+              </div>
+              <div class="fl-status-pill blue">Recommended alternative</div>
+            </div>
+
+            <!-- Standard Bank SWIFT Wire -->
+            <div class="fl-payout-card">
+              <div class="fl-badge warning">BANK WIRE (~$20 + 2% FX SPREAD)</div>
+              <div class="fl-name">Direct Commercial Bank SWIFT</div>
+              <div class="fl-payout" id="flBankPayout">₹0.00</div>
+              <div class="fl-fee-summary">
+                <span>Hidden Bank Cut: <strong id="flBankCut">₹0.00</strong></span>
+              </div>
+              <div class="fl-status-pill yellow">Fixed fee hurts small payouts</div>
+            </div>
+
+            <!-- PayPal (High Cut) -->
+            <div class="fl-payout-card danger">
+              <div class="fl-badge red">PAYPAL (~4.4% + 3.5% FX SPREAD)</div>
+              <div class="fl-name">PayPal International Payout</div>
+              <div class="fl-payout" id="flPaypalPayout">₹0.00</div>
+              <div class="fl-fee-summary">
+                <span>Total Fee Loss: <strong id="flPaypalCut">₹0.00</strong></span>
+              </div>
+              <div class="fl-status-pill red">Highest hidden cost</div>
+            </div>
+
+          </div>
+
+          <div class="markup-explainer" style="margin-top: 20px;">
+            <div class="explainer-icon"><i data-lucide="info"></i></div>
+            <div class="explainer-text">
+              <strong>Freelancer Tip:</strong> Most payment gateways charge both a fixed processing fee AND add an undisclosed 2.5%–4% spread onto the real European Central Bank mid-market rate. With AuraFX you know the exact baseline value of your hard-earned money.
+            </div>
+          </div>
+        </div>
+
+        <!-- ================================================================ -->
+        <!-- TAB 6: Traveler's Lockscreen Cheat Sheet Generator               -->
+        <!-- ================================================================ -->
+        <div class="tab-pane" id="tab-cheatsheet">
+          <div class="pane-header">
+            <div>
+              <h2 class="pane-title">Traveler's Pocket "Lockscreen Cheat Sheet"</h2>
+              <p class="pane-subtitle">Offline pocket card for street markets, cafes, and taxis. Download as a phone lockscreen wallpaper!</p>
+            </div>
+
+            <button class="primary-action-btn" id="downloadWallpaperBtn">
+              <i data-lucide="download"></i>
+              <span>Download Lockscreen Wallpaper</span>
+            </button>
+          </div>
+
+          <div class="cheat-sheet-preview-wrap">
+            <div class="phone-mockup" id="phoneMockupCard">
+              <div class="phone-header">
+                <span class="phone-brand">AURAFX TRAVEL SHEET</span>
+                <span class="phone-date" id="csDateStamp">Official ECB Rate</span>
+              </div>
+              
+              <div class="phone-pair-hero">
+                <div class="cs-flags-row">
+                  <img id="csFromFlag" src="https://flagcdn.com/w40/us.png" alt="From">
+                  <i data-lucide="arrow-right"></i>
+                  <img id="csToFlag" src="https://flagcdn.com/w40/in.png" alt="To">
+                </div>
+                <div class="cs-rate-banner" id="csRateBanner">1 USD = 93.00 INR</div>
+              </div>
+
+              <div class="cs-table" id="csTableBody">
+                <!-- Dynamically generated rows -->
+              </div>
+
+              <div class="phone-footer">
+                <span>No roaming data needed • European Central Bank Feed</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hidden canvas for rendering and downloading wallpaper -->
+          <canvas id="wallpaperExportCanvas" width="1080" height="1920" style="display: none;"></canvas>
+        </div>
+
+        <!-- ================================================================ -->
+        <!-- TAB 7: Multi-Currency Grid Board                                 -->
+        <!-- ================================================================ -->
+        <div class="tab-pane" id="tab-matrix">
+          <div class="matrix-header">
+            <div>
+              <h2 class="pane-title">Global Currency Board</h2>
+              <p class="pane-subtitle">Converting <strong id="matrixAmountDisplay">1,000 USD</strong> across major world currencies simultaneously</p>
+            </div>
+            <button class="action-pill-btn" id="refreshMatrixBtn">
+              <i data-lucide="refresh-cw"></i>
+              <span>Refresh Board</span>
+            </button>
+          </div>
+
+          <div class="currency-matrix-grid" id="currencyMatrixGrid"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- FEATURE: Interactive SVG World Currency Map                          -->
+    <!-- ==================================================================== -->
+    <section class="world-map-section">
+      <div class="section-title-wrap text-center">
+        <div class="hero-pill mini">
+          <i data-lucide="globe"></i>
+          <span>Global FX Geography</span>
+        </div>
+        <h2 class="section-heading">Interactive World Currency Map</h2>
+        <p class="section-subtext">Hover or click any country on the map to inspect its currency and convert in 1 click.</p>
+      </div>
+
+      <div class="map-interactive-container">
+        <!-- SVG Vector Map -->
+        <div class="svg-map-wrapper" id="svgMapWrapper">
+          <svg viewBox="0 0 1000 500" class="world-svg" id="worldSvg">
+            <!-- Continents & Country Paths (Stylized Clean Vector Shapes) -->
+            <!-- North America -->
+            <path class="country-path" data-country="US" data-currency="USD" d="M150,110 L280,105 L300,160 L240,220 L150,210 Z" />
+            <path class="country-path" data-country="CA" data-currency="CAD" d="M140,50 L320,40 L310,100 L150,105 Z" />
+            <path class="country-path" data-country="MX" data-currency="MXN" d="M160,225 L240,225 L210,285 L180,280 Z" />
+            
+            <!-- South America -->
+            <path class="country-path" data-country="BR" data-currency="BRL" d="M300,280 L380,270 L400,360 L330,420 L270,330 Z" />
+            
+            <!-- Europe -->
+            <path class="country-path" data-country="GB" data-currency="GBP" d="M470,110 L500,100 L495,140 L465,135 Z" />
+            <path class="country-path" data-country="EU" data-currency="EUR" d="M505,115 L585,110 L575,185 L510,185 Z" />
+            <path class="country-path" data-country="CH" data-currency="CHF" d="M525,150 L545,150 L545,165 L525,165 Z" />
+            <path class="country-path" data-country="SE" data-currency="SEK" d="M530,60 L560,55 L555,105 L525,105 Z" />
+            <path class="country-path" data-country="NO" data-currency="NOK" d="M505,65 L530,60 L525,105 L505,105 Z" />
+
+            <!-- Asia & Middle East -->
+            <path class="country-path" data-country="IN" data-currency="INR" d="M680,210 L750,210 L740,290 L680,270 Z" />
+            <path class="country-path" data-country="CN" data-currency="CNY" d="M720,130 L850,135 L830,225 L730,205 Z" />
+            <path class="country-path" data-country="JP" data-currency="JPY" d="M875,155 L905,150 L895,210 L870,205 Z" />
+            <path class="country-path" data-country="KR" data-currency="KRW" d="M845,170 L865,170 L860,195 L845,190 Z" />
+            <path class="country-path" data-country="SG" data-currency="SGD" d="M760,285 L775,285 L775,298 L760,298 Z" />
+            <path class="country-path" data-country="TR" data-currency="TRY" d="M595,160 L650,155 L645,185 L590,185 Z" />
+
+            <!-- Africa -->
+            <path class="country-path" data-country="ZA" data-currency="ZAR" d="M540,360 L600,360 L590,440 L535,430 Z" />
+
+            <!-- Oceania -->
+            <path class="country-path" data-country="AU" data-currency="AUD" d="M810,330 L930,330 L910,430 L800,420 Z" />
+            <path class="country-path" data-country="NZ" data-currency="NZD" d="M940,400 L970,395 L960,445 L935,440 Z" />
+          </svg>
+
+          <!-- Floating Map Tooltip -->
+          <div class="map-tooltip" id="mapTooltip">
+            <div class="map-tooltip-header">
+              <img id="mapTooltipFlag" src="https://flagcdn.com/w40/us.png" alt="Country">
+              <div>
+                <span class="map-tooltip-country" id="mapTooltipCountry">United States</span>
+                <span class="map-tooltip-currency" id="mapTooltipCurrency">USD • $</span>
+              </div>
+            </div>
+            <div class="map-tooltip-rate" id="mapTooltipRate">1 USD = 93.00 INR</div>
+            <div class="map-tooltip-hint">Click to set as target currency</div>
+          </div>
+        </div>
+
+        <div class="map-quick-legend">
+          <span>Click any country above to instantly convert</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- FEATURE: All Supported Currencies Master Directory & Explorer       -->
+    <!-- ==================================================================== -->
+    <section class="master-directory-section">
+      <div class="section-title-wrap">
+        <div>
+          <h2 class="section-heading">ECB Master Currency Directory</h2>
+          <p class="section-subtext">All officially supported European Central Bank currencies updated live via Frankfurter.</p>
+        </div>
+        <div class="directory-search-wrapper">
+          <i data-lucide="search"></i>
+          <input type="text" id="dirSearchInput" placeholder="Filter by currency or country...">
+        </div>
+      </div>
+
+      <div class="master-directory-grid" id="masterDirectoryGrid">
+        <!-- Rendered dynamically from live API -->
+      </div>
+    </section>
+
+    <!-- Trust & Feature Badges -->
+    <section class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon"><i data-lucide="landmark"></i></div>
+        <h3>European Central Bank Data</h3>
+        <p>Direct daily reference rates published by the ECB around 16:00 CET on working days via Frankfurter API.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon"><i data-lucide="zap"></i></div>
+        <h3>Ultra-Fast & Offline Caching</h3>
+        <p>Instant conversions powered by local memory cache with fallback support for offline operations.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon"><i data-lucide="scale"></i></div>
+        <h3>Mid-Market Transparency</h3>
+        <p>Always receive the real mid-market rate with zero hidden spreads or undisclosed conversion margins.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <div class="brand">
+          <div class="brand-icon small">
+            <i data-lucide="sparkles"></i>
+          </div>
+          <span class="brand-title">Aura<span>FX</span></span>
+        </div>
+        <p class="footer-tagline">High-precision financial intelligence and currency conversion engine.</p>
+      </div>
+      <div class="footer-meta">
+        <p>Exchange rates data powered by <a href="https://frankfurter.dev" target="_blank" rel="noopener noreferrer">Frankfurter API</a> (European Central Bank).</p>
+        <p class="footer-links-row">
+          <button class="footer-text-btn" id="openPrivacyModalBtn">Privacy Policy & Financial Disclaimer</button>
+          <span class="footer-sep">•</span>
+          <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="footer-link">Open Source on GitHub</a>
+        </p>
+        <p class="copyright">&copy; 2026 AuraFX. Built with pure HTML5, CSS3, and modern Vanilla JavaScript.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Currency Selector Modal -->
+  <div class="modal-overlay" id="currencyModal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3 class="modal-title">Select Currency</h3>
+          <span class="modal-subtitle">Choose a currency to convert</span>
+        </div>
+        <button class="modal-close-btn" id="closeModalBtn" aria-label="Close modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="modal-search-wrapper">
+        <i data-lucide="search" class="search-icon"></i>
+        <input 
+          type="text" 
+          id="currencySearchInput" 
+          class="modal-search-input" 
+          placeholder="Search by currency name, code, or country..."
+          autocomplete="off"
+        >
+        <button class="search-clear-btn" id="clearSearchBtn" title="Clear search">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <!-- Popular Quick Currencies -->
+      <div class="popular-currencies-strip">
+        <span class="popular-title">Popular:</span>
+        <div class="popular-chips" id="popularChipsContainer"></div>
+      </div>
+
+      <!-- Currency List Scroll Area -->
+      <div class="currency-list-container" id="currencyListContainer"></div>
+    </div>
+  </div>
+
+  <!-- Rate Alert Modal (Interactive Simulation) -->
+  <div class="modal-overlay" id="alertModal" aria-hidden="true">
+    <div class="modal-dialog small-modal">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3 class="modal-title">Set Rate Notification</h3>
+          <span class="modal-subtitle">Simulate real-time rate alert tracking</span>
+        </div>
+        <button class="modal-close-btn" id="closeAlertModalBtn" aria-label="Close modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="alert-preview-box">
+          <span class="alert-pair" id="alertModalPair">USD → INR</span>
+          <span class="alert-current-rate">Current: <strong id="alertModalCurrentRate">93.00</strong></span>
+        </div>
+
+        <div class="form-group">
+          <label class="input-label" for="targetRateInput">Target Rate Alert Trigger</label>
+          <input type="number" id="targetRateInput" class="amount-input" step="any" placeholder="e.g. 95.00">
+        </div>
+
+        <div class="form-group">
+          <label class="input-label" for="alertEmailInput">Notification Email</label>
+          <input type="email" id="alertEmailInput" class="amount-input" placeholder="you@domain.com">
+        </div>
+
+        <button class="primary-action-btn" id="saveAlertBtn">
+          <i data-lucide="bell-ring"></i>
+          <span>Activate Rate Tracker</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy Policy & Financial Disclaimer Modal -->
+  <div class="modal-overlay" id="privacyModal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3 class="modal-title">Privacy Policy & Financial Disclaimer</h3>
+          <span class="modal-subtitle">Transparency, security & data disclosures</span>
+        </div>
+        <button class="modal-close-btn" id="closePrivacyModalBtn" aria-label="Close modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body" style="line-height: 1.6; font-size: 0.875rem; color: var(--text-body);">
+        <div style="display:flex; flex-direction:column; gap: 14px;">
+          <div>
+            <h4 style="font-size: 0.9375rem; color: var(--text-main); font-weight: 700; margin-bottom: 4px;">🛡️ 100% Client-Side Privacy (Zero Tracking)</h4>
+            <p style="color: var(--text-muted); font-size: 0.8125rem;">AuraFX operates entirely in your web browser. We do not use tracking cookies, analytics trackers, or collect personal information. Your entered amounts, preferred currencies, and audio settings stay strictly in your local device storage.</p>
+          </div>
+
+          <div>
+            <h4 style="font-size: 0.9375rem; color: var(--text-main); font-weight: 700; margin-bottom: 4px;">📊 Official Market Data Sources</h4>
+            <p style="color: var(--text-muted); font-size: 0.8125rem;">Foreign exchange rates are sourced directly from the European Central Bank (ECB) via the open-source Frankfurter API (<a href="https://frankfurter.dev" target="_blank" rel="noopener noreferrer" style="color: var(--primary);">frankfurter.dev</a>). Rates represent daily mid-market reference rates published around 16:00 CET on working days.</p>
+          </div>
+
+          <div>
+            <h4 style="font-size: 0.9375rem; color: var(--text-main); font-weight: 700; margin-bottom: 4px;">⚖️ Informational Disclaimer</h4>
+            <p style="color: var(--text-muted); font-size: 0.8125rem;">All rates and calculated values provided by AuraFX are intended strictly for informational, educational, and reference purposes. They do not constitute financial advice, investment counsel, or real-time trading quotes. Actual commercial transaction fees, spreads, and execution rates vary by financial provider.</p>
+          </div>
+
+          <div>
+            <h4 style="font-size: 0.9375rem; color: var(--text-main); font-weight: 700; margin-bottom: 4px;">🔓 Open Source & Free Software</h4>
+            <p style="color: var(--text-muted); font-size: 0.8125rem;">This project is built with open web standards without third-party tracking scripts or proprietary lock-ins.</p>
+          </div>
+        </div>
+
+        <button class="primary-action-btn" id="confirmPrivacyBtn" style="margin-top: 10px;">
+          <span>Understood & Close</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Box -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Application Script -->
+  <script src="app.js"></script>
+</body>
+</html>
