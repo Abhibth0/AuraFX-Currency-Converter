@@ -9,7 +9,7 @@
 
 > A modern, light-themed institutional currency conversion and foreign exchange market intelligence web application built with vanilla **HTML5**, **CSS3**, and **modern JavaScript**, powered directly by reference rates published by the **European Central Bank (ECB)** via the open-source **Frankfurter API**.
 >
-> **Developed by [Abhishek Patel](https://github.com/Abhipbth0)**.
+> **Developed by [Abhishek Patel](https://github.com/Abhibth0)**.
 
 ---
 
