@@ -195,8 +195,8 @@ Deploy your own live version in 30 seconds for free:
 
 ## 👨‍💻 Author & Acknowledgments
 
-- **Creator & Developer:** [Abhishek Patel](https://github.com/Abhipbth0)
-- **GitHub Profile:** [@Abhipbth0](https://github.com/Abhipbth0)
+- **Creator & Developer:** [Abhishek Patel](https://github.com/Abhibth0)
+- **GitHub Profile:** [@Abhibth0](https://github.com/Abhibth0)
 - **Data Attribution:** Exchange rates published daily by the **European Central Bank (ECB)** and served via the open-source **Frankfurter API** created by Hakan Ensari.
 
 ---
